@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050810">
+<meta name="description" content="SHAPPNO high-concurrency multi-map command center">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>SHAPPNO CRF UP · Command Center</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#050810;--panel:#0c1220;--panel2:#111a2b;--panel3:#0f1829;
+  --glass:rgba(12,18,32,.88);--line:#1a2540;--line2:#2a3857;
+  --cyan:#22d3ee;--cyan-dim:rgba(34,211,238,.12);
+  --mint:#34d399;--mint-dim:rgba(52,211,153,.11);
+  --amber:#fbbf24;--amber-dim:rgba(251,191,36,.11);
+  --red:#f87171;--red-dim:rgba(248,113,113,.11);
+  --text:#e8edf5;--muted:#9a9aab;--dim:#6f7f99;
+  --sans:Inter,"Noto Sans Bengali","Hind Siliguri",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(900px 420px at 12% -8%,rgba(34,211,238,.10),transparent 70%),radial-gradient(700px 380px at 92% 0,rgba(52,211,153,.06),transparent 70%),repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 4px)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+a{color:var(--cyan)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+::selection{background:rgba(34,211,238,.25)}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#293650;border-radius:4px}
+
+.topbar{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line);background:rgba(5,8,16,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.topbar-in{max-width:1600px;margin:auto;padding:12px 24px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:12px;min-width:max-content}
+.mark{width:38px;height:38px;border-radius:8px;display:grid;place-items:center;background:#10233a;border:1px solid #24506d;color:var(--cyan);font:800 17px var(--mono);box-shadow:inset 0 0 18px rgba(34,211,238,.12)}
+.brand-title{display:flex;align-items:center;gap:12px}
+.brand h1{font:800 14px/1.2 var(--mono);letter-spacing:.12em;margin:0}
+.brand-sub{font-size:11px;color:var(--muted);margin:3px 0 0;letter-spacing:.03em}
+.pipe{width:1px;height:28px;background:var(--line2)}
+.top-status{display:flex;align-items:center;gap:9px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.led{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
+.led.live{background:var(--mint);box-shadow:0 0 10px rgba(52,211,153,.75);animation:pulse 1.6s ease-in-out infinite}
+.led.cyan{background:var(--cyan);box-shadow:0 0 9px rgba(34,211,238,.6)}
+@keyframes pulse{50%{opacity:.42}}
+.status-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font:600 11px var(--mono);color:var(--muted);white-space:nowrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 13px;border-radius:7px;border:1px solid var(--line2);background:#121d31;color:var(--text);font-size:12px;font-weight:700;letter-spacing:.02em;transition:background .15s,border-color .15s,transform .12s;white-space:nowrap}
+.btn:hover:not(:disabled){background:#192842;border-color:#3c5178}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.primary{background:var(--cyan);border-color:var(--cyan);color:#041019}
+.btn.primary:hover:not(:disabled){background:#5de2f5;border-color:#5de2f5}
+.btn.mint{background:var(--mint);border-color:var(--mint);color:#03170f}
+.btn.mint:hover:not(:disabled){background:#63e5b5;border-color:#63e5b5}
+.btn.ghost{background:transparent;border-color:var(--line);color:#c7d2e5}
+.btn.danger{color:#fca5a5;border-color:rgba(248,113,113,.28);background:rgba(248,113,113,.06)}
+.btn.danger:hover:not(:disabled){background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.5)}
+.btn.sm{min-height:33px;padding:6px 10px;font-size:11px}
+
+.page{max-width:1600px;margin:auto;padding:24px 24px 56px}
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:20px}
+.eyebrow{font:700 10px var(--mono);letter-spacing:.2em;color:var(--cyan);text-transform:uppercase}
+.masthead h2{font-size:27px;line-height:1.32;margin:6px 0 5px;font-weight:800;letter-spacing:0}
+.masthead p{margin:0;color:var(--muted);font-size:13px;max-width:760px}
+.wave-badge{border:1px solid #214457;background:linear-gradient(135deg,rgba(34,211,238,.10),rgba(12,18,32,.7));border-radius:10px;padding:12px 16px;min-width:220px;text-align:right}
+.wave-badge strong{display:block;font:800 22px var(--mono);color:var(--cyan);font-variant-numeric:tabular-nums}
+.wave-badge span{font-size:10px;font:600 10px var(--mono);letter-spacing:.13em;color:var(--muted);text-transform:uppercase}
+
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:14px;overflow:hidden}
+.kpi{padding:16px 18px;border-right:1px solid var(--line);min-width:0}
+.kpi:last-child{border-right:0}
+.kpi-top{display:flex;align-items:center;gap:7px;color:var(--muted);font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.kpi strong{display:block;font:750 29px/1.2 var(--mono);letter-spacing:-.03em;margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi small{display:block;margin-top:4px;color:var(--dim);font-size:11px}
+.kpi.online strong{color:var(--mint)}
+.kpi.live-k strong{color:var(--cyan)}
+
+.alert{display:none;align-items:flex-start;justify-content:space-between;gap:14px;border:1px solid rgba(251,191,36,.32);border-left:3px solid var(--amber);background:linear-gradient(90deg,rgba(251,191,36,.10),rgba(251,191,36,.03));padding:12px 14px;border-radius:8px;margin-bottom:16px;color:#fde68a;font-size:12px}
+.alert.show{display:flex}
+.alert.error{border-color:rgba(248,113,113,.4);border-left-color:var(--red);background:var(--red-dim);color:#fecaca}
+.alert b{font-family:var(--mono)}
+.alert-actions{display:flex;gap:8px;flex:none}
+
+.workspace{display:grid;grid-template-columns:370px minmax(0,1fr);gap:18px;align-items:start;margin-top:4px}
+.rail{position:sticky;top:78px;display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.panel-head{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(17,26,43,.48)}
+.panel-head h3{font-size:13px;margin:0;font-weight:750;letter-spacing:.02em}
+.panel-code{font:600 10px var(--mono);color:var(--cyan);letter-spacing:.12em}
+.panel-body{padding:17px 18px}
+
+.field{margin-bottom:13px}
+.field:last-child{margin-bottom:0}
+label,.label{display:block;color:#bcc9dd;font-size:11px;font-weight:650;margin-bottom:6px}
+.hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.45}
+input[type=text],input[type=number],select,textarea{width:100%;background:#070d19;border:1px solid #25334f;color:var(--text);border-radius:7px;padding:10px 11px;outline:none;transition:border-color .15s,box-shadow .15s;min-height:40px}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.10)}
+input::placeholder,textarea::placeholder{color:#52617b}
+textarea{resize:vertical;min-height:92px;font:12px/1.55 var(--mono)}
+.map-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
+.map-type{align-self:stretch;min-width:64px;display:grid;place-items:center;padding:0 9px;border:1px solid var(--line2);border-radius:7px;color:var(--cyan);font:700 10px var(--mono);background:#0d1728}
+
+.dropzone{border:1px dashed #2e446b;border-radius:9px;background:#080f1d;padding:14px;text-align:center;transition:border-color .15s,background .15s;cursor:pointer}
+.dropzone:hover,.dropzone.drag{border-color:var(--cyan);background:rgba(34,211,238,.06)}
+.dropzone input{display:none}
+.dz-title{font-weight:700;font-size:12px;color:#d6e3f7}
+.dz-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.file-picked{margin-top:9px;padding:7px 9px;border-radius:6px;background:var(--cyan-dim);color:#a5f3fc;font:11px var(--mono);word-break:break-all;display:none}
+.file-picked.show{display:block}
+.or-divider{display:flex;align-items:center;gap:10px;color:var(--dim);font:10px var(--mono);margin:11px 0}
+.or-divider:before,.or-divider:after{content:"";height:1px;background:var(--line);flex:1}
+.full{width:100%}
+.form-foot-note{margin-top:10px;font-size:11px;color:var(--muted);display:flex;gap:7px;align-items:flex-start}
+
+.cap-list{display:grid;gap:0}
+.cap-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(26,37,64,.75);font-size:12px}
+.cap-row:last-child{border-bottom:0}
+.cap-row span{color:var(--muted)}
+.cap-row b{font:650 12px var(--mono);color:#dbe6f5;font-variant-numeric:tabular-nums}
+.cap-row b.good{color:var(--mint)}
+.cap-row b.warn{color:var(--amber)}
+
+.fleet-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.fleet-title{display:flex;align-items:baseline;gap:9px}
+.fleet-title h3{font-size:15px;margin:0}
+.fleet-title span{font:600 11px var(--mono);color:var(--muted)}
+.toolbar-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar-controls input,.toolbar-controls select{width:auto;min-height:36px;padding:7px 10px;font-size:12px}
+.search-input{width:210px!important}
+.check-pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:6px;cursor:pointer;background:var(--panel)}
+.check-pill input{accent-color:var(--cyan);margin:0}
+
+.batches{display:grid;gap:12px}
+.batch{background:var(--panel);border:1px solid var(--line);border-radius:11px;overflow:hidden;transition:border-color .2s}
+.batch[data-state="running"]{border-color:#1f4e5f}
+.batch[data-state="failed"]{border-color:rgba(248,113,113,.38)}
+.batch-top{padding:15px 17px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.batch-id{display:flex;align-items:flex-start;gap:11px;min-width:0}
+.batch h4{font-size:15px;margin:0 0 4px;font-weight:750;overflow-wrap:anywhere}
+.meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+.meta code{font:600 11px var(--mono);color:#a5c9dc}
+.tag{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:4px;padding:1px 6px;font:700 9px var(--mono);letter-spacing:.08em;color:#a9bad2;background:#101b2e}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:5px;font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line2);color:var(--muted);background:#111b2e;white-space:nowrap;flex:none}
+.pill.running{color:#6ee7b7;border-color:rgba(52,211,153,.3);background:var(--mint-dim)}
+.pill.stopping{color:#fde047;border-color:rgba(251,191,36,.3);background:var(--amber-dim)}
+.pill.failed{color:#fca5a5;border-color:rgba(248,113,113,.3);background:var(--red-dim)}
+.batch-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+
+.batch-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(17,26,43,.32)}
+.bm{padding:11px 14px;border-right:1px solid var(--line);min-width:0}
+.bm:last-child{border-right:0}
+.bm span{display:block;font:600 9px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.bm b{display:block;font:750 21px/1.3 var(--mono);margin-top:3px;font-variant-numeric:tabular-nums}
+.bm.online b{color:var(--mint)}
+
+.progress-wrap{padding:9px 17px 0;display:flex;align-items:center;gap:12px}
+.progress{height:3px;background:#17223a;border-radius:3px;overflow:hidden;flex:1}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--mint));transition:width .3s ease}
+.progress-label{font:600 10px var(--mono);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.phase-line{padding:6px 17px 11px;color:var(--dim);font:11px var(--mono);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.err-line{margin:0 17px 10px;padding:7px 10px;border-left:2px solid var(--red);background:var(--red-dim);color:#fecaca;font-size:11px;border-radius:4px;display:none;overflow-wrap:anywhere}
+.err-line.show{display:block}
+
+.settings-strip{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.setting-block{padding:12px 17px}
+.setting-block+.setting-block{border-left:1px solid var(--line)}
+.setting-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.setting-head strong{font:700 10px var(--mono);letter-spacing:.12em;color:#b8c7dc;text-transform:uppercase}
+.setting-head span{font-size:10px;color:var(--dim)}
+.setting-fields{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.mini-field{flex:1;min-width:82px}
+.mini-field label{font:600 9px var(--mono);letter-spacing:.06em;color:var(--muted);margin-bottom:4px;text-transform:uppercase}
+.mini-field input{min-height:34px;padding:6px 8px;font:600 12px var(--mono)}
+.switch-line{display:flex;align-items:center;gap:7px;font-size:11px;color:#c4d0e3;cursor:pointer;min-height:34px;white-space:nowrap}
+.switch-line input{accent-color:var(--cyan);width:15px;height:15px;margin:0}
+
+.logs-details{border-top:1px solid var(--line);background:#080e1a}
+.logs-details summary{list-style:none;cursor:pointer;padding:9px 17px;display:flex;align-items:center;justify-content:space-between;color:var(--muted);font:600 11px var(--mono);user-select:none}
+.logs-details summary::-webkit-details-marker{display:none}
+.logs-details summary:before{content:"▸";position:absolute;left:17px;top:10px;color:var(--cyan);transition:transform .15s}
+.logs-details summary{position:relative;padding-left:33px}
+.logs-details summary .summary-left{display:flex;align-items:center}
+.logs-details[open] summary:before{transform:rotate(90deg)}
+.logs-details[open] summary{border-bottom:1px solid var(--line);color:#d3deef}
+.log-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid rgba(26,37,64,.7);background:#0b1322;flex-wrap:wrap}
+.log-tools-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.log-tools select{width:auto;min-height:29px;padding:3px 7px;font-size:11px}
+.log-tools .btn{min-height:29px;padding:4px 8px;font-size:11px}
+.logbox{height:215px;overflow:auto;padding:9px 12px;font:11px/1.6 var(--mono);background:#060b14;scrollbar-width:thin}
+.logline{padding:2px 0;color:#c7d3e6;border-bottom:1px solid rgba(26,37,64,.2);overflow-wrap:anywhere;white-space:pre-wrap}
+.logline time{color:#5f7899;margin-right:6px}
+.logline .lv{font-weight:700;margin-right:6px;text-transform:uppercase;font-size:10px}
+.log-empty{color:var(--dim);padding:8px 0}
+
+.empty{border:1px dashed #263653;border-radius:12px;padding:46px 24px;text-align:center;background:rgba(12,18,32,.55)}
+.radar{width:58px;height:58px;border-radius:50%;border:1px solid #28536a;margin:0 auto 15px;position:relative;background:repeating-radial-gradient(circle,transparent 0 9px,rgba(34,211,238,.12) 10px 10px)}
+.radar:after{content:"";position:absolute;inset:12px;border-radius:50%;border:1px solid rgba(34,211,238,.4)}
+.empty h4{margin:0 0 6px;font-size:15px}
+.empty p{margin:0 auto 18px;color:var(--muted);font-size:12px;max-width:430px}
+
+.toasts{position:fixed;right:20px;bottom:20px;z-index:100;display:grid;gap:8px;width:min(390px,calc(100vw - 32px));pointer-events:none}
+.toast{pointer-events:auto;padding:11px 13px;border-radius:8px;border:1px solid #2c3d5d;border-left:3px solid var(--cyan);background:rgba(15,24,41,.97);box-shadow:0 12px 36px rgba(0,0,0,.45);font-size:12px;color:#e6eefb;animation:toastIn .2s ease-out;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.toast.ok{border-left-color:var(--mint)}
+.toast.err{border-left-color:var(--red);color:#fecaca}
+.toast.warn{border-left-color:var(--amber);color:#fef3c7}
+.toast button{background:none;border:0;color:var(--muted);padding:0;font-size:16px;line-height:1}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hidden{display:none!important}
+
+@media(max-width:1220px){.kpis{grid-template-columns:repeat(3,1fr)}.kpi:nth-child(3){border-right:0}.kpi:nth-child(-n+3){border-bottom:1px solid var(--line)}.workspace{grid-template-columns:335px minmax(0,1fr)}.batch-metrics{grid-template-columns:repeat(3,1fr)}.bm:nth-child(3){border-right:0}.bm:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media(max-width:980px){.topbar-in{flex-wrap:wrap;gap:10px}.top-status{margin-left:auto}.workspace{grid-template-columns:1fr}.rail{position:static;grid-template-columns:1fr 1fr}.masthead{align-items:flex-start}.wave-badge{text-align:left;min-width:0}}
+@media(max-width:700px){.page{padding:16px 12px 42px}.topbar-in{padding:10px 12px}.pipe,.brand-sub{display:none}.top-status{width:100%;justify-content:flex-start}.masthead{flex-direction:column}.masthead h2{font-size:23px}.wave-badge{width:100%}.kpis{grid-template-columns:repeat(2,1fr)}.kpi{border-bottom:1px solid var(--line)}.kpi:nth-child(2n){border-right:0}.kpi:nth-last-child(-n+2){border-bottom:0}.rail{grid-template-columns:1fr}.batch-top{flex-direction:column}.batch-actions{justify-content:flex-start;width:100%}.batch-actions .btn{flex:1}.batch-metrics{grid-template-columns:repeat(2,1fr)}.bm{border-bottom:1px solid var(--line)}.bm:nth-child(2n){border-right:0}.bm:nth-last-child(-n+2){border-bottom:0}.settings-strip{grid-template-columns:1fr}.setting-block+.setting-block{border-left:0;border-top:1px solid var(--line)}.search-input{width:150px!important}.toolbar-controls{width:100%}.alert{flex-direction:column}.alert-actions{width:100%;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="mark">S</div>
+      <div class="brand-title"><div><h1>SHAPPNO CRF UP</h1><p class="brand-sub">Multi-map fleet command center</p></div><span class="pipe"></span><span class="status-chip"><i class="led live" id="engineLed"></i><span id="engineLabel">LIVE</span></span></div>
+    </div>
+    <div class="top-status">
+      <span class="status-chip" id="syncChip">Sync: —</span>
+      <label class="check-pill"><input type="checkbox" id="autoRefresh" checked> Auto sync</label>
+      <button class="btn ghost sm" id="startAllBtn" data-action="start-all">▶ Start All Cards</button>
+      <button class="btn danger sm" id="stopAllBtn" data-action="stop-all">■ Stop All</button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="masthead">
+    <div>
+      <div class="eyebrow">High-concurrency match runner</div>
+      <h2>সব অ্যাকাউন্ট। একসাথে <span style="white-space:nowrap">match play</span>।</h2>
+      <p>Concurrency <b style="color:var(--cyan);font-family:var(--mono)">0 = ALL</b> — card-এর সব account parallel round-এ যাবে। আগের 100 / 1000 account wave limit সরানো হয়েছে।</p>
+    </div>
+    <div class="wave-badge"><strong id="parallelCap">100,000</strong><span>Max parallel capacity per card</span></div>
+  </section>
+
+  <section class="kpis" aria-label="Live fleet metrics">
+    <div class="kpi live-k"><div class="kpi-top"><i class="led cyan"></i>Running Cards</div><strong id="kRunning">0</strong><small id="kRunningSub">of 0 map cards</small></div>
+    <div class="kpi"><div class="kpi-top">Total Accounts</div><strong id="kAccounts">0</strong><small>Across uploaded cards</small></div>
+    <div class="kpi online"><div class="kpi-top"><i class="led live"></i>Online Now</div><strong id="kOnline">0</strong><small>Inside active matches</small></div>
+    <div class="kpi"><div class="kpi-top">Joined</div><strong id="kJoined">0</strong><small>Latest run per card</small></div>
+    <div class="kpi"><div class="kpi-top">Likes Sent</div><strong id="kLikes">0</strong><small>Current run sessions</small></div>
+    <div class="kpi"><div class="kpi-top">Total Points</div><strong id="kPoints">0</strong><small>All recorded match runs</small></div>
+  </section>
+
+  <div class="alert" id="capAlert" role="status">
+    <div id="capAlertText"></div>
+    <div class="alert-actions"><button class="btn sm secondary" data-action="copy-env">Copy recommended .env</button></div>
+  </div>
+  <div class="alert error" id="engineAlert"><div id="engineAlertText"></div></div>
+
+  <div class="workspace">
+    <aside class="rail">
+      <section class="panel">
+        <div class="panel-head"><h3>Create Map Card</h3><span class="panel-code">DEPLOY / 01</span></div>
+        <div class="panel-body">
+          <form id="createForm">
+            <div class="field"><label for="cardTitle">CARD NAME</label><input id="cardTitle" name="title" type="text" placeholder="যেমন: MAP 01 · 4000 ACCOUNTS" maxlength="80"></div>
+            <div class="field"><label for="mapCode">MAP CODE</label><div class="map-row"><input id="mapCode" name="map_code" type="text" placeholder="6-char BR বা 36-char Craftland" required autocomplete="off"><span class="map-type" id="mapType">AUTO</span></div></div>
+            <div class="field">
+              <span class="label">ACCOUNT SOURCE</span>
+              <label class="dropzone" id="dropzone" for="accountFile">
+                <input type="file" id="accountFile" name="file" accept=".txt,text/plain">
+                <div class="dz-title">TXT file drop করুন বা click করে বেছে নিন</div>
+                <div class="dz-sub">এক লাইনে একটি <span style="font-family:var(--mono)">uid:password</span></div>
+              </label>
+              <div class="file-picked" id="filePicked"></div>
+              <div class="or-divider">অথবা সরাসরি PASTE</div>
+              <textarea id="accountsText" name="accounts_text" placeholder="123456789:password1&#10;987654321:password2" spellcheck="false" autocomplete="off"></textarea>
+              <div class="hint" id="accountHint">TXT select করলে TXT পড়া হবে; না করলে উপরের paste text। একই UID card-এ একবার নেওয়া হবে।</div>
+            </div>
+            <button class="btn primary full" type="submit" id="createBtn">＋ Upload &amp; Create Card</button>
+            <div class="form-foot-note"><span style="color:var(--mint)">●</span><span>Start চাপলে default-এ সব account একসাথে match-এ যাবে। Password কখনো UI-তে পাঠানো হয় না।</span></div>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Engine Capacity</h3><button class="btn ghost sm" data-action="refresh" type="button">↻ Sync</button></div>
+        <div class="panel-body cap-list">
+          <div class="cap-row"><span>HTTP login cap (shared)</span><b id="capLogin">—</b></div>
+          <div class="cap-row"><span>UDP handshake cap</span><b id="capJoin">—</b></div>
+          <div class="cap-row"><span>Login start pacing</span><b id="capPace">—</b></div>
+          <div class="cap-row"><span>Open-file limit (sockets)</span><b id="capFd">—</b></div>
+          <div class="cap-row"><span>CPU cores detected</span><b id="capCpu">—</b></div>
+          <p class="hint" style="margin-top:12px">Railway-এ আগের Variables-এ <b>JNL_LOGIN_CONCURRENCY=25</b> বা <b>JNL_JOIN_CONCURRENCY=45</b> থাকলে সেগুলো code default কে override করবে। উপরের warning থেকে recommended values copy করে Variables-এ বসান।</p>
+        </div>
+      </section>
+    </aside>
+
+    <section>
+      <div class="fleet-toolbar">
+        <div class="fleet-title"><h3>Map Cards</h3><span id="visibleCount">0 visible</span></div>
+        <div class="toolbar-controls">
+          <input type="text" class="search-input" id="cardSearch" placeholder="Card বা map খুঁজুন…" aria-label="Search cards">
+          <select id="stateFilter" aria-label="Filter cards by state">
+            <option value="all">All states</option><option value="running">Running</option><option value="stopping">Stopping</option><option value="ready">Ready / Idle</option><option value="completed">Completed</option><option value="failed">Failed</option>
+          </select>
+          <select id="pollRate" aria-label="Refresh interval">
+            <option value="2000">Sync 2s</option><option value="4000" selected>Sync 4s</option><option value="10000">Sync 10s</option>
+          </select>
+        </div>
+      </div>
+      <div class="batches" id="batches"></div>
+      <div class="empty hidden" id="noMatch"><h4>No matching cards</h4><p>Search অথবা state filter বদলে দেখুন।</p></div>
+    </section>
+  </div>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RECOMMENDED_ENV=`JNL_LOGIN_CONCURRENCY=512
+JNL_JOIN_CONCURRENCY=100000
+JNL_LOGIN_MIN_INTERVAL=0.005
+JNL_LOGIN_START_INTERVAL=0.01
+JNL_LOGIN_MAX_INTERVAL=1.0
+JNL_RATE_RETRIES=30
+JNL_MAX_FAILS_PER_ACCOUNT=12
+JNL_LIKE_CONCURRENCY=64`;
+
+const state={
+  batches:[],runtime:null,cardEls:new Map(),openLogs:new Set(),lastLogId:new Map(),
+  logBusy:new Set(),pollBusy:false,refreshTimer:null,pickedFile:null,lastSync:0
+};
+
+function toast(msg,type='ok',ms=4200){
+  const host=$('#toasts');
+  while(host.children.length>=4)host.firstElementChild.remove();
+  const el=document.createElement('div');el.className='toast '+type;
+  const text=document.createElement('span');text.textContent=msg;
+  const close=document.createElement('button');close.type='button';close.setAttribute('aria-label','Close');close.textContent='×';close.onclick=()=>el.remove();
+  el.append(text,close);host.appendChild(el);
+  setTimeout(()=>{if(el.isConnected)el.remove()},ms);
+}
+
+async function api(url,opt={}){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),90000);
+  try{
+    const r=await fetch(url,{...opt,signal:ctrl.signal});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw Error(d.error||`HTTP ${r.status}`);
+    return d;
+  }catch(e){
+    if(e.name==='AbortError')throw Error('Server response timeout — request-টি 90s-এর বেশি সময় নিয়েছে।');
+    throw e;
+  }finally{clearTimeout(timer)}
+}
+
+function postJSON(url,data){return api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})})}
+
+function readCardPayload(el){
+  const val=role=>el.querySelector(`[data-role="${role}"]`).value;
+  return {concurrency:Number(val('concurrency')),match_time:Number(val('match_time')),delay:Number(val('delay')),rounds:Number(val('rounds'))};
+}
+
+function statusMeta(b){
+  const s=String(b.status||'ready').toLowerCase();
+  if(s==='running')return {label:'Running',cls:'running',group:'running'};
+  if(s==='stopping')return {label:'Stopping',cls:'stopping',group:'stopping'};
+  if(s==='failed')return {label:'Failed',cls:'failed',group:'failed'};
+  if(s==='completed')return {label:'Completed',cls:'',group:'completed'};
+  return {label:s.toUpperCase()||'READY',cls:'',group:'ready'};
+}
+
+function buildCard(b){
+  const el=document.createElement('article');el.className='batch';el.dataset.id=b.id;
+  el.innerHTML=`
+    <div class="batch-top">
+      <div class="batch-id">
+        <span class="pill" data-role="pill"></span>
+        <div><h4 data-role="title"></h4><div class="meta"><code data-role="map"></code><span class="tag" data-role="kind"></span><span data-role="created"></span></div></div>
+      </div>
+      <div class="batch-actions">
+        <button type="button" class="btn primary sm" data-cmd="start">▶ Start</button>
+        <button type="button" class="btn ghost sm" data-cmd="stop">■ Stop</button>
+        <button type="button" class="btn ghost sm" data-cmd="restart">↻ Restart</button>
+        <button type="button" class="btn danger sm" data-cmd="delete" aria-label="Delete card">Delete</button>
+      </div>
+    </div>
+    <div class="batch-metrics">
+      <div class="bm"><span>Accounts</span><b data-role="mTotal">0</b></div>
+      <div class="bm online"><span>Online Now</span><b data-role="mOnline">0</b></div>
+      <div class="bm"><span>Joined</span><b data-role="mJoined">0</b></div>
+      <div class="bm"><span>Points</span><b data-role="mPoints">0</b></div>
+      <div class="bm"><span>Likes</span><b data-role="mLikes">0</b></div>
+      <div class="bm"><span>Skipped</span><b data-role="mSkipped">0</b></div>
+    </div>
+    <div class="progress-wrap"><span class="progress-label" data-role="pLabel">0%</span><div class="progress"><i data-role="pBar"></i></div></div>
+    <div class="phase-line"><span data-role="phase">Idle</span><span data-role="concInfo"></span></div>
+    <div class="err-line" data-role="errLine"></div>
+    <form data-form="run">
+      <div class="settings-strip">
+        <div class="setting-block">
+          <div class="setting-head"><strong>Parallel Run Settings</strong><span>0 = All · Start চাপলে apply হবে</span></div>
+          <div class="setting-fields">
+            <div class="mini-field"><label>Concurrency</label><input type="number" min="0" max="100000" step="1" data-role="concurrency" required></div>
+            <div class="mini-field"><label>Match Sec</label><input type="number" min="10" max="86400" step="1" data-role="match_time" required></div>
+            <div class="mini-field"><label>Delay Sec</label><input type="number" min="0" max="86400" step="0.1" data-role="delay" required></div>
+            <div class="mini-field"><label>Rounds</label><input type="number" min="1" max="999999" step="1" data-role="rounds" required></div>
+            <button class="btn ghost sm" type="submit">Save Settings</button>
+          </div>
+        </div>
+        <div class="setting-block" data-form="restart">
+          <div class="setting-head"><strong>Auto Restart</strong><span>1–1440 min</span></div>
+          <div class="setting-fields">
+            <div class="mini-field"><label>Minutes</label><input type="number" min="1" max="1440" step="1" data-role="restart_minutes" required></div>
+            <label class="switch-line"><input type="checkbox" data-role="auto_restart"> Enabled</label>
+            <button class="btn ghost sm" type="button" data-cmd="save-restart">Save Time</button>
+          </div>
+          <div class="hint" data-role="restartNote"></div>
+        </div>
+      </div>
+    </form>`;
+  // Nest-free separate form for restart settings: forms cannot overlap HTML spec.
+  const outer=el.querySelector('form[data-form="run"]');
+  const restartBlock=outer.querySelector('[data-form="restart"]');
+  restartBlock.removeAttribute('data-form');
+  restartBlock.dataset.restartBox='1';
+
+  el.querySelector('[data-role="title"]').textContent=b.title;
+  el.querySelector('[data-role="map"]').textContent=b.map_code;
+  el.querySelector('[data-role="kind"]').textContent=b.code_type;
+  el.querySelector('[data-role="created"]').textContent=b.created_at||'';
+
+  el.addEventListener('click',async ev=>{
+    const btn=ev.target.closest('button[data-cmd]');
+    if(!btn||btn.disabled)return;
+    const cmd=btn.dataset.cmd;
+    if(cmd==='save-restart'){await saveRestart(b.id,el);return}
+    if(cmd==='start'){await startCard(b.id,el,btn);return}
+    if(cmd==='stop'){await stopCard(b.id,btn);return}
+    if(cmd==='restart'){await restartCard(b.id,btn);return}
+    if(cmd==='delete'){await deleteCard(b.id,btn)}
+  });
+  el.querySelector('form[data-form="run"]').addEventListener('submit',async ev=>{
+    ev.preventDefault();await saveRunSettings(b.id,el);
+  });
+
+  const details=document.createElement('details');details.className='logs-details';
+  details.innerHTML=`
+    <summary><span class="summary-left">LIVE LOGS</span><span data-role="logMeta">Open to stream</span></summary>
+    <div class="log-tools">
+      <div class="log-tools-left">
+        <select data-role="logLevel" aria-label="Filter log level"><option value="all">All levels</option><option value="ok">OK / Join</option><option value="info">Info</option><option value="warn">Warnings</option><option value="error">Errors</option></select>
+        <label class="switch-line"><input type="checkbox" data-role="logFollow" checked> Auto-scroll</label>
+      </div>
+      <div class="log-tools-left"><button type="button" class="btn ghost" data-log="refresh">↻ Reload</button><button type="button" class="btn ghost" data-log="clear">Clear view</button></div>
+    </div>
+    <div class="logbox" data-role="logBox"><div class="log-empty">Open করলে সর্বশেষ log load হবে…</div></div>`;
+  el.appendChild(details);
+  details.addEventListener('toggle',()=>{
+    if(details.open){state.openLogs.add(b.id);loadLogs(b.id,true)}
+    else{state.openLogs.delete(b.id)}
+  });
+  details.addEventListener('click',ev=>{
+    const btn=ev.target.closest('button[data-log]');if(!btn)return;
+    ev.preventDefault();
+    if(btn.dataset.log==='reload'||btn.dataset.log==='refresh'){state.lastLogId.delete(b.id);loadLogs(b.id,true)}
+    if(btn.dataset.log==='clear'){el.querySelector('[data-role="logBox"]').innerHTML='<div class="log-empty">View cleared — নতুন log আসলে এখানে দেখাবে।</div>'}
+  });
+  el.querySelector('[data-role="logLevel"]').addEventListener('change',()=>applyLogFilter(el));
+  return el;
+}
+
+function setVal(el,role,value){
+  const input=el.querySelector(`[data-role="${role}"]`);if(!input)return;
+  if(document.activeElement!==input&&String(input.value)!==String(value))input.value=value;
+}
+
+function updateCard(el,b){
+  const sm=statusMeta(b);el.dataset.state=sm.group;
+  const running=sm.group==='running'||sm.group==='stopping';
+  const pill=el.querySelector('[data-role="pill"]');
+  pill.className='pill '+sm.cls;
+  pill.innerHTML=`<i class="led ${sm.group==='running'?'live':sm.group==='stopping'?'cyan':''}"></i>${esc(sm.label)}`;
+  el.querySelector('[data-role="mTotal"]').textContent=fmt(b.accounts_total);
+  el.querySelector('[data-role="mOnline"]').textContent=fmt(b.online);
+  el.querySelector('[data-role="mJoined"]').textContent=fmt(b.joined);
+  el.querySelector('[data-role="mPoints"]').textContent=fmt(b.points);
+  el.querySelector('[data-role="mLikes"]').textContent=fmt(b.likes);
+  el.querySelector('[data-role="mSkipped"]').textContent=fmt(b.skipped);
+  el.querySelector('[data-role="pBar"]').style.width=`${Math.max(0,Math.min(100,Number(b.progress)||0))}%`;
+  el.querySelector('[data-role="pLabel"]').textContent=`${Number(b.progress||0).toFixed(1)}% joined`;
+  const phase=el.querySelector('[data-role="phase"]');
+  if(sm.group==='running')phase.textContent=`Online ${fmt(b.online)} · In round ${fmt(b.active_rounds)} · Login active ${fmt(b.login_active)} · Skipped ${fmt(b.skipped)}`;
+  else if(sm.group==='stopping')phase.textContent='Stop signal পাঠানো হয়েছে — active UDP/TCP sessions বন্ধ হচ্ছে…';
+  else phase.textContent=b.joined?`Last run joined ${fmt(b.joined)} · Run ${b.run_id||'—'}`:'Ready — Start চাপলে সব account dispatch হবে';
+  el.querySelector('[data-role="concInfo"]').textContent=`Parallel ${fmt(b.effective_concurrency)}${b.concurrency===0?' (ALL)':''}`;
+  const err=el.querySelector('[data-role="errLine"]');
+  err.classList.toggle('show',Boolean(b.error));err.textContent=b.error?`Run error: ${b.error}`:'';
+  const startBtn=el.querySelector('[data-cmd="start"]');
+  const stopBtn=el.querySelector('[data-cmd="stop"]');
+  startBtn.disabled=running;startBtn.textContent=sm.group==='running'?'▶ Running':sm.group==='stopping'?'Stopping…':'▶ Start';
+  stopBtn.disabled=sm.group!=='running';
+  setVal(el,'concurrency',b.concurrency);
+  setVal(el,'match_time',Math.round(b.match_time));
+  setVal(el,'delay',b.delay);
+  setVal(el,'rounds',b.rounds);
+  setVal(el,'restart_minutes',b.restart_interval_minutes);
+  const ar=el.querySelector('[data-role="auto_restart"]');
+  if(document.activeElement!==ar)ar.checked=Boolean(b.auto_restart);
+  let next='Next restart: scheduled after Start';
+  if(b.auto_restart&&b.next_restart_at){
+    const sec=Math.max(0,Math.round(b.next_restart_at-Date.now()/1000));
+    next=sec>60?`Next restart ~${Math.ceil(sec/60)} min`:`Next restart ${sec}s`;
+  }
+  el.querySelector('[data-role="restartNote"]').textContent=next;
+}
+
+function passesFilter(b){
+  const q=$('#cardSearch').value.trim().toLowerCase();
+  const f=$('#stateFilter').value;
+  if(q&&!`${b.title} ${b.map_code} ${b.code_type}`.toLowerCase().includes(q))return false;
+  if(f!=='all'&&statusMeta(b).group!==f)return false;
+  return true;
+}
+
+function renderBatches(){
+  const host=$('#batches');
+  const seen=new Set();let visible=0;
+  if(!state.batches.length){
+    host.innerHTML='<div class="empty" id="emptyState"><div class="radar"></div><h4>No map cards yet</h4><p>বাম পাশের ফর্ম থেকে TXT upload অথবা uid:password paste করে প্রথম card তৈরি করুন।</p></div>';
+    $('#noMatch').classList.add('hidden');
+    $('#visibleCount').textContent='0 visible';return;
+  }
+  const empty=$('#emptyState');if(empty)empty.remove();
+  for(const b of state.batches){
+    seen.add(b.id);
+    let el=state.cardEls.get(b.id);
+    if(!el){el=buildCard(b);state.cardEls.set(b.id,el);host.appendChild(el)}
+    updateCard(el,b);
+    const show=passesFilter(b);el.classList.toggle('hidden',!show);if(show)visible++;
+  }
+  for(const [id,el] of state.cardEls){if(!seen.has(id)){el.remove();state.cardEls.delete(id);state.openLogs.delete(id);state.lastLogId.delete(id)}}
+  $('#noMatch').classList.toggle('hidden',visible>0);
+  $('#visibleCount').textContent=`${visible} of ${state.batches.length} visible`;
+}
+
+function renderRuntime(rt,summary){
+  if(!rt)return;
+  $('#parallelCap').textContent=fmt(rt.max_accounts);
+  $('#capLogin').textContent=fmt(rt.login_concurrency);
+  $('#capJoin').textContent=fmt(rt.join_concurrency);
+  $('#capPace').textContent=`${rt.login_start_interval}s start`;
+  $('#capFd').textContent=rt.fd_limit?fmt(rt.fd_limit):'Unknown';
+  $('#capCpu').textContent=String(rt.cpu_count||'—');
+  const lowLogin=rt.login_concurrency<128,lowJoin=rt.join_concurrency<1000,lowFd=rt.fd_limit>0&&rt.fd_limit<32768;
+  $('#capLogin').className=lowLogin?'warn':'good';
+  $('#capJoin').className=lowJoin?'warn':'good';
+  $('#capFd').className=lowFd?'warn':'good';
+  const warnings=[];
+  if(lowLogin)warnings.push(`HTTP login cap বর্তমানে ${fmt(rt.login_concurrency)} — পুরোনো Railway .env override থাকলে 3–4k account অনেক ধীরে login করবে`);
+  if(lowJoin)warnings.push(`UDP join cap ${fmt(rt.join_concurrency)} দিয়ে সীমাবদ্ধ`);
+  if(lowFd)warnings.push(`Open-file limit ${fmt(rt.fd_limit)} কম — 4k+ socket-এর জন্য কমপক্ষে 65,535 দরকার`);
+  const box=$('#capAlert');
+  if(warnings.length){$('#capAlertText').innerHTML=`<b>Capacity override detected:</b> ${esc(warnings.join(' · '))}. Code-এর নতুন default চালু করতে Railway Variables-এ পুরোনো ছোট cap values বদলান বা মুছে দিন।`;box.classList.add('show')}
+  else box.classList.remove('show');
+  if(rt.engine_error){$('#engineAlertText').textContent=`Runner engine load failed: ${rt.engine_error}`;$('#engineAlert').classList.add('show');$('#engineLed').className='led';$('#engineLabel').textContent='DEGRADED'}
+  else{$('#engineAlert').classList.remove('show');$('#engineLed').className='led live';$('#engineLabel').textContent='LIVE'}
+}
+
+async function refreshAll(force=false){
+  if(state.pollBusy&&!force)return;
+  state.pollBusy=true;
+  try{
+    const d=await api('/api/batches');
+    state.batches=d.batches||[];state.runtime=d.runtime;state.lastSync=Date.now();
+    const s=d.summary||{};
+    $('#kRunning').textContent=fmt(s.running);
+    $('#kRunningSub').textContent=`of ${fmt(s.total_batches)} map cards`;
+    $('#kAccounts').textContent=fmt(s.total_accounts);
+    $('#kOnline').textContent=fmt(s.online);
+    $('#kJoined').textContent=fmt(s.joined);
+    $('#kLikes').textContent=fmt(s.likes);
+    $('#kPoints').textContent=fmt(s.total_points);
+    $('#syncChip').textContent=`Synced ${new Date().toLocaleTimeString()}`;
+    renderBatches();renderRuntime(state.runtime,s);
+    for(const id of state.openLogs){
+      const b=state.batches.find(x=>x.id===id);
+      if(b)loadLogs(id,false);
+    }
+  }catch(e){
+    $('#syncChip').textContent='Sync failed';
+    toast(`Sync error: ${e.message}`,'err');
+  }finally{state.pollBusy=false;scheduleNextPoll()}}
+
+function scheduleNextPoll(){
+  clearTimeout(state.refreshTimer);
+  if(!$('#autoRefresh').checked)return;
+  const ms=Number($('#pollRate').value)||4000;
+  state.refreshTimer=setTimeout(()=>refreshAll(),ms);
+}
+
+async function loadLogs(id,initial=false){
+  if(state.logBusy.has(id))return;
+  state.logBusy.add(id);
+  try{
+    const after=initial?0:(state.lastLogId.get(id)||0);
+    const d=await api(`/api/batches/${encodeURIComponent(id)}/logs?after_id=${after}&limit=200`);
+    const el=state.cardEls.get(id);if(!el)return;
+    const box=el.querySelector('[data-role="logBox"]');
+    if(initial||after===0){box.innerHTML=''}
+    const logs=d.logs||[];
+    if(!logs.length&&box.children.length===0){box.innerHTML='<div class="log-empty">এখনো কোনো log নেই।</div>'}
+    else if(logs.length){
+      const empty=box.querySelector('.log-empty');if(empty)empty.remove();
+      const follow=el.querySelector('[data-role="logFollow"]').checked;
+      const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+      const frag=document.createDocumentFragment();
+      for(const x of logs){
+        const row=document.createElement('div');row.className='logline';row.dataset.level=x.level||'info';
+        const t=document.createElement('time');t.textContent=x.created_at||'';
+        const lv=document.createElement('span');lv.className='lv';lv.textContent=x.level||'info';
+        lv.style.color=x.level==='error'?'#f87171':x.level==='warn'?'#fbbf24':x.level==='ok'?'#34d399':'#22d3ee';
+        const msg=document.createElement('span');msg.textContent=x.message||'';
+        row.append(t,lv,msg);frag.appendChild(row);
+      }
+      box.appendChild(frag);
+      while(box.children.length>350)box.firstElementChild.remove();
+      if(follow&&nearBottom)box.scrollTop=box.scrollHeight;
+      applyLogFilter(el);
+    }
+    if(d.last_id)state.lastLogId.set(id,d.last_id);
+    const meta=el.querySelector('[data-role="logMeta"]');if(meta)meta.textContent=`${box.children.length} lines loaded`;
+  }catch(e){
+    if(initial){const el=state.cardEls.get(id);if(el)el.querySelector('[data-role="logBox"]').innerHTML=`<div class="log-empty">${esc(e.message)}</div>`}
+  }finally{state.logBusy.delete(id)}
+}
+
+function applyLogFilter(el){
+  const lv=el.querySelector('[data-role="logLevel"]').value;
+  el.querySelectorAll('.logline').forEach(r=>{r.style.display=(lv==='all'||r.dataset.level===lv)?'':'none'});
+}
+
+async function startCard(id,el,btn){
+  btn.disabled=true;
+  try{await postJSON(`/api/batches/${encodeURIComponent(id)}/start`,readCardPayload(el));toast('Card started — সব parallel account dispatch হচ্ছে।');await refreshAll(true)}
+  catch(e){toast(e.message,'err',6000);btn.disabled=false}
+}
+async function saveRunSettings(id,el){
+  try{const d=await postJSON(`/api/batches/${encodeURIComponent(id)}/runtime-settings`,readCardPayload(el));toast(`Settings saved · Parallel ${fmt(d.effective_concurrency)}`);await refreshAll(true)}
+  catch(e){toast(e.message,'err',6000)}
+}
+async function saveRestart(id,el){
+  const val=Number(el.querySelector('[data-role="restart_minutes"]').value);
+  const enabled=el.querySelector('[data-role="auto_restart"]').checked;
+  if(!Number.isInteger(val)||val<1||val>1440){toast('Restart time 1–1440 মিনিটের মধ্যে পূর্ণ সংখ্যা দিন।','warn');return}
+  try{await postJSON(`/api/batches/${encodeURIComponent(id)}/restart-settings`,{interval_minutes:val,auto_restart:enabled});toast(enabled?`Auto restart ${val} min-এ ON`:'Auto restart OFF');await refreshAll(true)}
+  catch(e){toast(e.message,'err',6000)}
+}
+async function stopCard(id,btn){
+  btn.disabled=true;
+  try{await postJSON(`/api/batches/${encodeURIComponent(id)}/stop`,{});toast('Stop signal পাঠানো হয়েছে। Auto restart বন্ধ হয়েছে।','warn');await refreshAll(true)}
+  catch(e){toast(e.message,'err');await refreshAll(true)}
+}
+async function restartCard(id,btn){
+  btn.disabled=true;
+  try{await postJSON(`/api/batches/${encodeURIComponent(id)}/restart`,{});toast('Card restart সম্পন্ন হয়েছে।');await refreshAll(true)}
+  catch(e){toast(e.message,'err',6000)}
+  finally{btn.disabled=false}
+}
+async function deleteCard(id,btn){
+  const b=state.batches.find(x=>x.id===id);
+  if(!confirm(`"${b?b.title:id}" card delete করবেন? শুধু এই card-এর account গুলোও delete হবে (অন্য card-এ না থাকলে)।`))return;
+  btn.disabled=true;
+  try{await api(`/api/batches/${encodeURIComponent(id)}`,{method:'DELETE'});toast('Card deleted।','warn');await refreshAll(true)}
+  catch(e){toast(e.message,'err');btn.disabled=false}
+}
+
+document.addEventListener('click',async ev=>{
+  const btn=ev.target.closest('[data-action]');if(!btn)return;
+  const a=btn.dataset.action;
+  if(a==='refresh'){await refreshAll(true)}
+  if(a==='start-all'){
+    btn.disabled=true;
+    try{const d=await postJSON('/api/system/start-all',{});toast(`Start All: ${d.started} started · ${d.skipped} already running${d.errors&&d.errors.length?' · কিছু error আছে':''}`,d.errors&&d.errors.length&&!d.started?'warn':'ok',6000);await refreshAll(true)}
+    catch(e){toast(e.message,'err',6000)}finally{btn.disabled=false}
+  }
+  if(a==='stop-all'){
+    btn.disabled=true;
+    try{const d=await postJSON('/api/system/stop-all',{});toast(`${fmt(d.stopped)} active card(s)-এ stop signal পাঠানো হয়েছে।`,'warn');await refreshAll(true)}
+    catch(e){toast(e.message,'err',6000)}finally{btn.disabled=false}
+  }
+  if(a==='copy-env'){
+    try{await navigator.clipboard.writeText(RECOMMENDED_ENV);toast('Recommended .env values clipboard-এ copy হয়েছে। Railway Variables-এ বসান।')}
+    catch(e){toast(RECOMMENDED_ENV,'info',12000)}
+  }
+});
+
+$('#createForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const map=$('#mapCode').value.trim(),title=$('#cardTitle').value.trim();
+  const fd=new FormData();
+  fd.append('map_code',map);fd.append('title',title);
+  if(state.pickedFile){fd.append('file',state.pickedFile,state.pickedFile.name)}
+  else{
+    const text=$('#accountsText').value;
+    if(!text.trim()){toast('একটি TXT file select করুন অথবা uid:password paste করুন।','warn');return}
+    fd.append('accounts_text',text);
+  }
+  const btn=$('#createBtn');btn.disabled=true;const old=btn.textContent;btn.textContent='Importing accounts…';
+  try{
+    const d=await api('/api/batches',{method:'POST',body:fd});
+    toast(`${fmt(d.imported)} unique accounts imported — card তৈরি হয়েছে।`); 
+    $('#createForm').reset();state.pickedFile=null;$('#filePicked').className='file-picked';$('#filePicked').textContent='';updateMapType();
+    await refreshAll(true);
+  }catch(e){toast(e.message,'err',7000)}finally{btn.disabled=false;btn.textContent=old}
+});
+
+function setPickedFile(file){
+  if(!file)return;
+  if(!file.name.toLowerCase().endsWith('.txt')){toast('শুধু .txt file ব্যবহার করুন।','warn');$('#accountFile').value='';state.pickedFile=null;return}
+  state.pickedFile=file;
+  const fp=$('#filePicked');fp.textContent=`Selected: ${file.name} · ${(file.size/1024).toFixed(1)} KB`;fp.classList.add('show');
+}
+$('#accountFile').addEventListener('change',e=>setPickedFile(e.target.files[0]));
+const dz=$('#dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');setPickedFile(e.dataTransfer.files[0])});
+
+function updateMapType(){
+  const v=$('#mapCode').value.trim().replace(/^#/,'').toUpperCase();
+  $('#mapType').textContent=v.length===6?'BR':v.length===36||v.startsWith('FREEFIRE')?'CRAFTLAND':'AUTO';
+}
+$('#mapCode').addEventListener('input',updateMapType);
+$('#cardSearch').addEventListener('input',renderBatches);
+$('#stateFilter').addEventListener('change',renderBatches);
+$('#pollRate').addEventListener('change',scheduleNextPoll);
+$('#autoRefresh').addEventListener('change',()=>{if($('#autoRefresh').checked)refreshAll(true);else clearTimeout(state.refreshTimer)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#autoRefresh').checked)refreshAll(true)});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){navigator.serviceWorker.register('/sw.js').catch(()=>{})}
+refreshAll(true);
+</script>
+</body>
+</html>
